@@ -1,4 +1,4 @@
-from algotrainer.graph import GraphFactory, reachable_from
+from algotrainer.graph import GraphFactory, SpatialNodeData, reachable_from
 
 
 
@@ -43,3 +43,31 @@ def test_tree_leaves_have_no_children():
 
     for leaf in range(leaf_start, n):
         assert g.out_degree(leaf) == 0
+
+
+# ==== Test grid construction ==== #
+def test_grid_node_count():
+    g = GraphFactory.grid(3, 4)
+    assert g.n_nodes == (3 * 4)
+
+
+def test_grid_has_spatial_data():
+    g = GraphFactory.grid(2, 2)
+
+    for nid in g.node_ids():
+        assert isinstance(g.nodes[nid], SpatialNodeData)
+
+
+def test_grid_corner_degree_undirected():
+    # Corner nodes in a unidirected grid have degree 2 (since edges are 
+    # either vertical or horizontal)
+    g = GraphFactory.grid(4, 4, directed=False)
+    assert g.out_degree(0) == 2
+
+
+def test_grid_interior_degree_undirected():
+    # Interior nodes in a undirected grid have degree 4 as the edges 
+    # are connected both horizontally and vertically
+    g = GraphFactory.grid(4, 4, directed=False)
+    interior = 1 * 4 + 1  # row 1, col 1
+    assert g.out_degree(interior) == 4

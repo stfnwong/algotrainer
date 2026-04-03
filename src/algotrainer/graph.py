@@ -33,7 +33,14 @@ class SpatialNodeData(NodeData):
         return math.sqrt((self.x - other.x) ** 2 + (self.y - other.y) ** 2)
 
 
-# TODO: other nodes 
+@dataclass 
+class SpatialNodeData(NodeData):
+    """  Node with 2-d co-ordinates. """
+    x: float = 0.0
+    y: float = 0.0
+
+    def distance_to(self, other: Self) -> float:
+        return math.sqrt((self.x - other.x) ** 2 + (self.y - other.y) ** 2)
 
 
 
@@ -286,6 +293,44 @@ class GraphFactory:
                 g.add_edge(i, r, _w(weighted, weight_range))
         
         return g
+
+    @staticmethod
+    def grid(
+        rows: int,
+        cols: int,
+        directed: bool = False,
+        weighted: bool = False,
+        weight_range: tuple[float, float] = (1.0, 10.0),
+    ) -> Graph:
+        """
+        Graph of a 2-d grid. Node id  = (row * n_cols + col)
+        SpatialNodeData is attached to every node
+        """
+
+        g = Graph(
+            directed=directed,
+            weighted=weighted,
+            name=f"grid({rows}x{cols})"
+        )
+
+        # Add spatial data 
+        for r in range(rows):
+            for c in range(cols):
+                nid = r * cols + c
+                g.add_node(nid, SpatialNodeData(label=f"({r},{c})", x=float(c), y=float(r)))
+
+        # Add edges
+        for r in range(rows):
+            for c in range(cols):
+                nid = r * cols + c
+                if c + 1 < cols:
+                    g.add_edge(nid, nid + 1, _w(weighted, weight_range))
+                if r + 1 < rows:
+                    g.add_edge(nid, nid + cols, _w(weighted, weight_range))
+
+        return g
+
+
 
 
 

@@ -126,3 +126,5 @@ def test_remove_edge():
     g.remove_edge(0, 1)
     assert not g.has_edge(0, 1)  # This edge is removed
     assert g.has_edge(1, 2)      # This edge is untouched
+
+

@@ -1,8 +1,10 @@
+import random
 import uuid
 import math
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Callable, Iterator, Optional, Self
+from collections import deque
 
 
 # Node data tpyes 
@@ -15,8 +17,6 @@ class NodeData:
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(label={self.label!r})"
-
-
 
 
 @dataclass
@@ -46,8 +46,6 @@ class GraphRepresentation(Enum):
     ADJACENCY_MATRIX = auto()
     EDGE_LIST = auto()
     CSR = auto()
-
-
 
 
 # ==== Edges 
@@ -192,5 +190,118 @@ class Graph:
         return sorted(self.nodes.keys())
 
     # ==== TODO: representations
+    # These are functions that transform one graph representation to another
 
 
+
+# Private helper functions for graphs 
+def _w(weighted: bool, weight_range: tuple[float, float]) -> float:
+    return round(random.uniform(*weight_range), 2) if weighted else 1.0
+
+# TODO: put a static counter here so that we always generated nodes with 
+# increasing node_ids?
+class GraphFactory:
+    """
+    Namespace for static factory functions that return common graph shapes.
+    These return graph objects with nodes attached.
+    """
+
+    @staticmethod 
+    def path(
+        n: int,
+        directed: bool = True,
+        weighted: bool = False,
+        weight_range: tuple[float, float] = (1.0, 10.0),
+    ) -> Graph:
+        """ Makes a linear chain path from [0 -> 1 -> ... -> n-1] """
+        # TODO: do we want UUIDs here?
+        g = Graph(directed=directed, weighted=weighted, name=f"path(n={n})")
+        g.add_nodes(list(range(n)))
+
+        for i in range(n - 1):
+            g.add_edge(i, i + 1, _w(weighted, weight_range))
+
+        return g
+
+    @staticmethod
+    def cycle(
+        n: int,
+        directed: bool=True,
+        weighted: bool=False,
+        weight_range: tuple[float, float] = (1.0, 10.0)
+    ) -> Graph:
+        """ Makes a ring [0 -> 1 -> ... -> n-1 -> 0] """
+        g = GraphFactory.path(n, directed, weighted, weight_range)
+        g.name = f"cycle(n={n})"
+        g.add_edge(n-1, 0, _w(weighted, weight_range))
+
+        return g
+
+    @staticmethod
+    def complete(
+        n: int,
+        directed: bool = False,
+        weighted: bool = False,
+        weight_range: tuple[float, float] = (1.0, 10.0)
+    ) -> Graph:
+        """ Every pair of distinct nodes connected """
+
+        g = Graph(directed=directed, weighted=weighted, name=f"K{n}")
+        g.add_nodes(list(range(n)))
+
+        for i in range(n):
+            for j in range(n):
+                if directed and i != j:
+                    g.add_edge(i, j, _w(weighted, weight_range))
+                elif not directed and i < j:
+                    g.add_edge(i, j, _w(weighted, weight_range))
+
+        return g
+
+    @staticmethod
+    def binary_tree(
+        depth: int,
+        weighted: bool = False,
+        weight_range: tuple[float, float] = (1.0, 10.0)
+    ) -> Graph:
+        """"
+        Complete binary tree. 
+            - Root = 0, 
+            - left child of i = 2i + i
+            - right child of i = 2i + 2
+            - n = 2**depth - 1 
+
+        """
+
+        n = 2 ** depth - 1
+        g = Graph(directed=True, weighted=weighted, name=f"bintree(depth={depth})")
+        g.add_nodes(list(range(n)))
+
+        for i in range(n):
+            l = 2*i+1
+            r = 2*i+2
+            if l < n:
+                g.add_edge(i, l, _w(weighted, weight_range))
+            if r < n:
+                g.add_edge(i, r, _w(weighted, weight_range))
+        
+        return g
+
+
+
+
+# ==== Graph utils 
+
+def reachable_from(g: Graph, start: int) -> set[int]:
+    """BFS reachability — used in several tests."""
+    visited = {start}
+    q = deque([start])
+
+    while q:
+        u = q.popleft()
+        for v in g.neighbours(u):
+            if v not in visited:
+                visited.add(v)
+                q.append(v)
+
+    return visited

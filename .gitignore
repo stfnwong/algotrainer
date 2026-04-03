@@ -11,3 +11,4 @@ wheels/
 
 # Ignore some example stuff 
 *_example.py
+*_example.md

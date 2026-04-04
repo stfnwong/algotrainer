@@ -1,4 +1,10 @@
-from algotrainer.graph import GraphFactory, SpatialNodeData, reachable_from
+from algotrainer.graph import (
+    GraphFactory, 
+    StandardGraphs,
+    SpatialNodeData, 
+    GraphVerify,
+    reachable_from
+)
 
 
 
@@ -71,3 +77,41 @@ def test_grid_interior_degree_undirected():
     g = GraphFactory.grid(4, 4, directed=False)
     interior = 1 * 4 + 1  # row 1, col 1
     assert g.out_degree(interior) == 4
+
+
+
+# ==== Standard graphs ==== #
+# Test that we can construct graphs that describe common question patterns
+
+# Course prerequisites
+def test_course_prerequisites_is_dag():
+    g = StandardGraphs.course_prerequisites()
+    assert GraphVerify.is_dag(g)
+
+
+def test_course_prerequisites_node_count():
+    g = StandardGraphs.course_prerequisites()
+    assert g.n_nodes == 10
+
+
+def test_course_prerequisites_calc_i_is_source():
+    g = StandardGraphs.course_prerequisites()
+    ind = g.in_degrees()
+    assert ind[0] == 0
+
+
+def test_course_prerequisites_comp_arch_is_sink():
+    g = StandardGraphs.course_prerequisites()
+    assert g.out_degree(9) == 0
+
+
+# City road network
+def test_city_road_network_undirected():
+    g = StandardGraphs.city_road_network()
+    for nid in g.node_ids():
+        assert isinstance(g.nodes[nid], SpatialNodeData)
+
+
+def test_city_road_network_connected():
+    g = StandardGraphs.city_road_network()
+    assert GraphVerify.is_connected(g)

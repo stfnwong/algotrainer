@@ -330,6 +330,7 @@ class GraphFactory:
 
         return g
 
+    # TODO: random_dag, random_graph
 
 
 
@@ -350,3 +351,126 @@ def reachable_from(g: Graph, start: int) -> set[int]:
                 q.append(v)
 
     return visited
+
+
+
+# ==== Generators for leetcode style graphs 
+# This a factory class that generates the kinds of graphs that turn up in 
+# interview questions.
+class StandardGraphs:
+    @staticmethod 
+    def course_prerequisites() -> Graph:
+        """
+        DAG - topological sort, cycle detection, longest path 
+        Edges: u -> v means "u is a prerequisite for v"
+        """
+
+        g = Graph(directed=True, weighted=False, name="course_prerequisites")
+        courses = {
+            0: "Calculus I", 
+            1: "Calculus II", 
+            2: "Linear Algebra", 
+            3: "Probability", 
+            4: "Statistics", 
+            5: "ML Foundations", 
+            6: "Deep Learning", 
+            7: "Optimisation", 
+            8: "System Design", 
+            9: "Computer Architecture", 
+        }
+
+        for nid, name in courses.items():
+            g.add_node(nid, NodeData(label=name))
+
+        # TODO: can we randomly generate some solutions later? This solution
+        # here is fixed (and so each time we should discover the same)
+        for u, v in [(0, 1), (0, 2), (1, 3), (1, 4), (1, 5), (4, 6), (3, 6), (2, 7), (7, 8), (7, 9)]:
+            g.add_edge(u, v)
+
+        return g
+
+    @staticmethod
+    def city_road_network() -> Graph:
+        """ 
+        Undirected weighted - use with Diklstra, Prim, Kruskal, A*.
+        Spatial node data lets use compute distance based heuristics.
+        """
+
+        g = Graph(directed=False, weighted=True, name="city_road_network")
+        cities = {
+            0: SpatialNodeData(label="London",     x=0.0,  y=0.0),
+            1: SpatialNodeData(label="Oxford",     x=-1.0, y=0.5),
+            2: SpatialNodeData(label="Cambridge",  x=0.8,  y=0.8),
+            3: SpatialNodeData(label="Bristol",    x=-2.5, y=-0.5),
+            4: SpatialNodeData(label="Birmingham", x=-1.0, y=1.5),
+            5: SpatialNodeData(label="Manchester", x=-1.0, y=1.5),
+            6: SpatialNodeData(label="Leeds",      x=-0.5, y=2.8),
+            7: SpatialNodeData(label="Sheffield",  x=-0.8, y=3.0),
+            8: SpatialNodeData(label="Hull",       x=1.3,  y=2.5),
+            9: SpatialNodeData(label="Newcastle",  x=1.2,  y=3.1),
+        }
+
+        for nid, data in cities.items():
+            g.add_node(nid, data)
+
+        graph_nodes = [
+            (0, 1, 60), 
+            (0, 2, 55), 
+            (0, 3, 120), 
+            (1, 3, 90), 
+            (1, 4, 80),
+            (2, 4, 100), 
+            (4, 5, 85), 
+            (4, 7, 65), 
+            (5, 6, 45), 
+            (5, 7, 40), 
+            (6, 7, 34),
+            (7, 8, 56),
+            (7, 9, 54),
+        ]
+
+        for u, v, w in graph_nodes:
+            g.add_edge(u, v, float(w))
+
+        return g
+
+
+
+# ======== Graph verification ======== #
+class GraphVerify:
+    @staticmethod
+    def is_dag(g: Graph) -> bool:
+        """ Returns true if and only if g has no directed cycles. """
+        ind = g.in_degrees()
+        queue = deque(v for v in g.nodes if ind[v] == 0)
+        count = 0
+        
+        while queue:
+            u = queue.popleft()
+            count += 1
+
+            for v in g.neighbours(u):
+                ind[v] -= 1
+                if ind[v] == 0:
+                    queue.append(v)
+
+        return count == g.n_nodes
+
+    @staticmethod
+    def is_connected(g: Graph) -> bool:
+        if g.n_nodes == 0:
+            return True
+
+        # Just get whatever the first node on the graph is
+        start = next(iter(g.nodes))
+        visited = {start}
+        queue = deque([start])
+
+        while queue:
+            u = queue.popleft()
+            for v in g.neighbours(u):
+                if v not in visited:
+                    visited.add(v)
+                    queue.append(v)
+
+        return len(visited) == g.n_nodes

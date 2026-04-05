@@ -19,7 +19,6 @@ class PracticeSession:
 
     """
 
-
     def __init__(
         self,
         graph: Graph,
@@ -35,6 +34,7 @@ class PracticeSession:
     def info(self) -> str:
         """ Print structural summary of the graph """ 
         out = [self.graph.describe()]
+        out.append("\n")
         out.append(f"  is_dag:         {GraphVerify.is_dag(self.graph)}")
         out.append(f"  is_connected:   {GraphVerify.is_connected(self.graph)}")
 

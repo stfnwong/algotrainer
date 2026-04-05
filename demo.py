@@ -7,12 +7,13 @@ from algotrainer.practice import PracticeSession
 if __name__ == "__main__":
 
     # ── 1. Inspect a standard graph ───────────────────────────────
-    print("=" * 60)
-    print("STANDARD GRAPH: course prerequisites")
-    print("=" * 60)
     g = StandardGraphs.course_prerequisites()
     s = PracticeSession(g)
-    s.info()
+    print("=" * 60)
+    print(f"STANDARD GRAPH: {g.name}")
+    print("=" * 60)
+    print(s.info())
+
 
     # ── 2. Implement BFS and run it ───────────────────────────────
     def bfs_levels(graph: Graph, start: int = 0) -> dict[int, int]:
@@ -61,9 +62,3 @@ if __name__ == "__main__":
     g3 = StandardGraphs.city_road_network()
     s3 = PracticeSession(g3)
     s3.show_repr(GraphRepresentation.ADJACENCY_MATRIX)
-
-
-
-
-
-

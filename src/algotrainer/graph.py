@@ -26,15 +26,6 @@ class WeightedNodeData(NodeData):
 
 @dataclass 
 class SpatialNodeData(NodeData):
-    x: float = 0.0
-    y: float = 0.0
-
-    def distance_to(self, other: Self) -> float:
-        return math.sqrt((self.x - other.x) ** 2 + (self.y - other.y) ** 2)
-
-
-@dataclass 
-class SpatialNodeData(NodeData):
     """  Node with 2-d co-ordinates. """
     x: float = 0.0
     y: float = 0.0
@@ -42,6 +33,13 @@ class SpatialNodeData(NodeData):
     def distance_to(self, other: Self) -> float:
         return math.sqrt((self.x - other.x) ** 2 + (self.y - other.y) ** 2)
 
+
+@dataclass
+class TaskNodeData(NodeData):
+    """ Node which models a task in a project schedule """
+    duration: int = 1
+    priority: int = 0
+    resources: list[str] = field(default_factory=list)
 
 
 # ==== Representations
@@ -413,7 +411,7 @@ class StandardGraphs:
         for nid, data in cities.items():
             g.add_node(nid, data)
 
-        graph_nodes = [
+        graph_edges = [
             (0, 1, 60), 
             (0, 2, 55), 
             (0, 3, 120), 
@@ -429,11 +427,106 @@ class StandardGraphs:
             (7, 9, 54),
         ]
 
-        for u, v, w in graph_nodes:
+        for u, v, w in graph_edges:
             g.add_edge(u, v, float(w))
 
         return g
 
+    @staticmethod
+    def task_pipeline() -> Graph:
+        """ 
+        Weighted DAG (topological sort with durations)
+        TaskNodeData carries duration and priority for scheduling problems
+        """
+
+        g = Graph(directed=True, weighted=True, name="task_pipeline")
+        tasks = {
+            0: TaskNodeData(label="Requirements", duration=3, priority=1),
+            1: TaskNodeData(label="Architecture", duration=5, priority=2),
+            2: TaskNodeData(label="DB Schema",    duration=2, priority=2),
+            3: TaskNodeData(label="Backend API",  duration=8, priority=3),
+            4: TaskNodeData(label="Frontend",     duration=6, priority=3),
+            5: TaskNodeData(label="Integration",  duration=3, priority=4),
+            6: TaskNodeData(label="Testing",      duration=4, priority=4),
+            7: TaskNodeData(label="Deployment",   duration=2, priority=5),
+        }
+
+        for nid, data in tasks.items():
+            g.add_node(nid, data)
+
+        graph_edges = [
+            (0, 1, 3),
+            (0, 2, 3),
+            (1, 3, 5),
+            (1, 4, 5),
+            (2, 3, 2),
+            (3, 5, 8),
+            (4, 5, 6),
+            (5, 6, 3),
+            (6, 7, 4),
+        ]
+
+        for u, v, w in graph_edges:
+            g.add_edge(u, v, float(w))
+
+        return g
+
+
+    @staticmethod
+    def disconnected(
+        n_components: int=3, 
+        component_size: int=4,
+        seed: int=0,
+    ) -> Graph:
+        """ 
+        Multiple isolated components.
+        Useful for BGS/DFS component enumeration, flood fill
+        """
+        random.seed(seed)
+        g = Graph(directed=False, weighted=False, name=f"disconnectd({n_components}x{component_size})")
+
+        for c in range(n_components):
+            base = c * component_size
+            for i in range(component_size):
+                g.add_node(base + i, NodeData(label=f"C{c}x{i}"))
+            for i in range(component_size - 1):
+                g.add_edge(base + i, base + i + 1)
+
+            if component_size > 2:
+                u = base + random.randint(0, component_size - 1)
+                v = base + random.randint(0, component_size - 1)
+                
+                if u != v:
+                    g.add_edge(u, v)
+
+        return g
+    
+    @staticmethod
+    def negative_weights(n: int=16) -> Graph:
+        """
+        Directed weighted with negative edges, no negative cycles. 
+        (Bellman-Ford)
+        """
+        g = Graph(directed=True, weighted=True, name="negative_weights")
+        g.add_nodes(list(range(n)))
+
+        graph_edges = [
+            (0, 1, 4),
+            (0, 2, 2),
+            (1, 3, 2),
+            (1, 2, -1),
+            (2, 3, 5),
+            (2, 4, 3),
+            (3, 5, 1),
+            (4, 5, 2),
+            (4, 3, -2),
+        ]
+
+        for u, v, w in graph_edges:
+            if u < n and v < n:
+                g.add_edge(u, v, w)
+
+        return g
 
 
 # ======== Graph verification ======== #
@@ -474,3 +567,4 @@ class GraphVerify:
                     queue.append(v)
 
         return len(visited) == g.n_nodes
+

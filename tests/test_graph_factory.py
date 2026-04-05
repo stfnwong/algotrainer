@@ -1,11 +1,15 @@
 from algotrainer.graph import (
+    Graph,
     GraphFactory, 
     StandardGraphs,
-    SpatialNodeData, 
     GraphVerify,
-    reachable_from
+    # Node types
+    SpatialNodeData, 
+    TaskNodeData,
+    reachable_from,
 )
 
+from algotrainer.test_utils import make_line, make_triangle
 
 
 def test_path_node_count():
@@ -114,4 +118,83 @@ def test_city_road_network_undirected():
 
 def test_city_road_network_connected():
     g = StandardGraphs.city_road_network()
+    assert GraphVerify.is_connected(g)
+
+
+# Task pipeline 
+def test_task_pipeline_is_dag():
+    g = StandardGraphs.task_pipeline()
+    assert GraphVerify.is_dag(g)
+
+
+def test_task_pipeline_has_task_nodes():
+    g = StandardGraphs.task_pipeline()
+    for nid in g.node_ids():
+        assert isinstance(g.nodes[nid], TaskNodeData)
+
+
+def test_task_pipeline_durations_positive():
+    g = StandardGraphs.task_pipeline()
+    for nid in g.node_ids():
+        assert g.nodes[nid].duration > 0
+
+
+
+# ==== GraphVerify tests
+# DAG
+def test_tag_true_for_line():
+    assert GraphVerify.is_dag(make_line(3))
+
+
+def test_dag_false_for_directed_cycle():
+    assert not GraphVerify.is_dag(make_triangle(directed=True))
+
+
+def test_dag_true_for_single_node():
+    g = Graph()
+    g.add_node(0)
+
+    assert GraphVerify.is_dag(g)
+
+
+def test_dag_true_for_empty_graph():
+    assert GraphVerify.is_dag(Graph())
+
+
+def test_dag_true_for_tree():
+    assert GraphVerify.is_dag(GraphFactory.binary_tree(3))
+
+
+def test_dag_false_for_self_loop():
+    g = Graph(directed=True)
+    g.add_node(0)
+    g.add_edge(0, 0)
+
+    assert not GraphVerify.is_dag(g)
+
+
+# Connected
+def test_connected_true_for_line():
+    assert GraphVerify.is_connected(GraphFactory.path(5, directed=False))
+
+
+def test_connected_false_for_disconnected():
+    g = Graph(directed=False)
+    for i in range(4):
+        g.add_node(i)
+
+    g.add_edge(0, 1)
+    g.add_edge(2, 3)
+    
+    assert not GraphVerify.is_connected(g)
+
+
+def test_connected_true_for_empty():
+    assert GraphVerify.is_connected(Graph())
+
+
+def test_connected_true_for_single_node():
+    g = Graph()
+    g.add_node(0)
+
     assert GraphVerify.is_connected(g)

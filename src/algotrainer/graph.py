@@ -568,3 +568,70 @@ class GraphVerify:
 
         return len(visited) == g.n_nodes
 
+    @staticmethod
+    def connected_components(g: Graph) -> list[set[int]]:
+        """ Return a list of connected components as sets of node ids """
+        visited = set()
+        components = []
+
+        for start in g.nodes:
+            if start in visited:
+                continue 
+
+            comp = set()
+            queue = deque([start])
+            while queue:
+                u = queue.popleft()
+                if u in visited:
+                    continue
+
+                visited.add(u)
+                comp.add(u)
+                for v in g.neighbours(u):
+                    if v not in visited:
+                        queue.append(v)
+
+            # We have now visited everything in this component
+            components.append(comp)
+
+        return components
+
+    @staticmethod
+    def has_negative_cycle(g: Graph) -> bool:
+        """ 
+        Bellman-Ford n-th pass. 
+        Returns true if and only if a negative weight cycle exists
+        """
+        INF = float("inf")
+        dist = {v: INF for v in g.nodes}  
+        start = next(iter(g.nodes))  # just pick the "natural" starting point
+        
+        dist[start] = 0.0
+        n = g.n_nodes
+
+        # Keep relaxing edges
+        for _ in range(n-1):
+            for e in g.edges():
+                if dist[e.src] + e.weight < dist[e.dst]:
+                    dist[e.dst] = dist[e.src] + e.weight
+
+        # Check for negative weights 
+        for e in g.edges():
+            if dist[e.src] + e.weight < dist[e.dst]:
+                return True
+
+        return False
+
+    @staticmethod
+    def topological_order_valid(g: Graph, order: list[int]) -> bool:
+        """
+        Check that a proposed topplogical ordering is correct.
+        Returns True if and only if for every edge (u, v), u appears before v in order
+        """
+
+        pos = {v: i for i, v in enumerate(order)}
+        for e in g.edges():
+            if pos.get(e.src, -1) >= pos.get(e.dst, g.n_nodes):
+                return False
+
+        return True

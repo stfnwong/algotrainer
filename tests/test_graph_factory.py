@@ -198,3 +198,58 @@ def test_connected_true_for_single_node():
     g.add_node(0)
 
     assert GraphVerify.is_connected(g)
+
+
+# Negative cycles
+def test_no_negative_cycle_for_positive_weights():
+    g = StandardGraphs.city_road_network()
+    assert not GraphVerify.has_negative_cycle(g)
+
+
+def test_detects_negative_cycles():
+    g = Graph(directed=True, weighted=True)
+    g.add_nodes([0, 1, 2])
+    g.add_edge(0, 1, 1.0)
+    g.add_edge(1, 2, 1.0)
+    g.add_edge(2, 0, -3.0)  # cycle 0 -> 1 -> 2 -> 0 has weight -1 
+
+    assert GraphVerify.has_negative_cycle(g)
+
+
+# Valid topological ordering
+def test_topo_valid_for_correct_kahn_order():
+    from collections import deque
+    
+    g = StandardGraphs.course_prerequisites()
+    ind = g.in_degrees().copy()
+    q = deque(v for v in g.nodes if ind[v] == 0)
+    order = []
+
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for v in g.neighbours(u):
+            ind[v] -= 1
+            if ind[v] == 0:
+                q.append(v)
+
+    assert GraphVerify.topological_order_valid(g, order)
+
+
+def test_topo_invalid_for_wrong_order():
+    g = StandardGraphs.course_prerequisites()
+    # Reversed order of a correct topological sort must be invalid
+    # (since there is at least one edge, the reverse violates it)
+    ids = g.node_ids()
+    assert not GraphVerify.topological_order_valid(g, list(reversed(ids)))
+
+
+def test_topo_valid_for_linear_graph():
+    g = make_line(4)
+    assert GraphVerify.topological_order_valid(g, [0, 1, 2, 3])
+
+
+def test_topo_invalid_if_edge_violated():
+    g = make_line(3)   # 0 -> 1 -> 2 
+    # Putting 2 before 1 violates edge 1 -> 2 
+    assert not GraphVerify.topological_order_valid(g, [0, 2, 1])

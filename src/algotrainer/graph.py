@@ -96,6 +96,32 @@ class Graph:
         self._adj: dict[int, list[tuple[int, float]]] = {}
         self._n_edges = 0
 
+    def describe(self, max_nodes: int = 30) -> str:
+        kind = ("Directed" if self.directed else "Undirected")
+        kind += " weighted" if self.weighted else " unweighted"
+        header = (
+            f"{kind} graph '{self.name}'\n"
+            f"  nodes={self.n_nodes}  edges={self.n_edges}\n"
+        )
+        lines = [header]
+        for v in sorted(self.nodes)[:max_nodes]:
+            data  = self.nodes[v]
+            label = data.label if data.label != str(v) else str(v)
+            nbrs  = self.weighted_neighbours(v)
+            if self.weighted:
+                nb_str = ", ".join(f"{nb}(w={w:.2g})" for nb, w in nbrs)
+            else:
+                nb_str = ", ".join(str(nb) for nb, _ in nbrs)
+            lines.append(f"  [{v}] {label} → [{nb_str}]")
+        if self.n_nodes > max_nodes:
+            lines.append(f"  ... ({self.n_nodes - max_nodes} nodes omitted)")
+        return "\n".join(lines)
+
+    def __repr__(self) -> str:
+        d = "D" if self.directed else "U"
+        w = "W" if self.weighted else "U"
+        return f"Graph({d}{w}, n={self.n_nodes}, e={self.n_edges}, '{self.name}')"
+
     def add_node(self, node_id: int, data: NodeData | None = None) -> int:
         # TODO: do we want re-write by default behaviour?
         if node_id not in self.nodes:
@@ -525,6 +551,29 @@ class StandardGraphs:
         for u, v, w in graph_edges:
             if u < n and v < n:
                 g.add_edge(u, v, w)
+
+        return g
+
+    @staticmethod
+    def dag_with_cycles_trap() -> Graph:
+        """ 
+        A directed graph that looks like a DAG but contains a cycle
+        """
+        g = Graph(directed=True, weighted=False, name="dag_with_cycles_trap")
+        g.add_nodes(list(range(6)))
+
+        # Put a cycle [1 -> 2 -> 3 -> 1]
+        edges = [
+            (0, 1),
+            (1, 2),
+            (2, 3),
+            (3, 4),
+            (4, 5),
+            (3, 1),
+        ]
+
+        for u, v in edges:
+            g.add_edge(u, v)
 
         return g
 

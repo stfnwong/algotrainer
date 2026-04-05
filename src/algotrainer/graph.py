@@ -229,6 +229,12 @@ class Graph:
 def _w(weighted: bool, weight_range: tuple[float, float]) -> float:
     return round(random.uniform(*weight_range), 2) if weighted else 1.0
 
+
+def _seed(seed: int | None = None) -> None:
+    if seed is not None:
+        random.seed(seed)
+
+
 # TODO: put a static counter here so that we always generated nodes with 
 # increasing node_ids?
 class GraphFactory:
@@ -354,9 +360,53 @@ class GraphFactory:
 
         return g
 
-    # TODO: random_dag, random_graph
+    @staticmethod
+    def random_dag(
+        n: int,
+        edge_prob: float=0.35,
+        weighted: bool = False,
+        weight_range: tuple[float, float] = (1.0, 10.0),
+        seed: int | None = None
+    ) -> Graph:
+        """ 
+        Generate a random DAG. Edges only go from lower to higher index . 
+        The canonical topological order is therefore [0, 1, ..., n-1]
+        """
 
+        _seed(seed)
+        g = Graph(directed=True, weighted=weighted, name=f"rand_dag(n={n})")
+        g.add_nodes(list(range(n)))
 
+        for i in range(n):
+            for j in range(i + 1, n):
+                if random.random() < edge_prob:
+                    g.add_edge(i, j, _w(weighted, weight_range))
+
+        return g
+
+    @staticmethod
+    def random_graph(
+        n: int,
+        edge_prob: float=0.30,
+        directed: bool=True,
+        weighted: bool=False,
+        weight_range: tuple[float, float] = (1.0, 10.0),
+        seed: int | None = None
+    ) -> Graph:
+        """
+        Erdos-Renyi G(n, p). May contain cycles
+        """
+
+        _seed(seed)
+        g = Graph(directed=directed, weighted=weighted, name=f"rand(n={n})")
+        g.add_nodes(list(range(n)))
+
+        for i in range(n):
+            for j in range(i + 1, n):
+                if random.random() < edge_prob:
+                    g.add_edge(i, j, _w(weighted, weight_range))
+
+        return g
 
 
 

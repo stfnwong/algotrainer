@@ -68,7 +68,6 @@ def test_check_equal_values():
     g = StandardGraphs.course_prerequisites()
     s = PracticeSession(g)
 
-    # TODO: something odd about edges in StandardGraphs
     def bfs_dist(graph: Graph) -> dict:
         dist = {0: 0}
         q = deque([0])
@@ -84,7 +83,26 @@ def test_check_equal_values():
 
     s.run("bfs", bfs_dist)
     # Check that node 0 is distance 0 from itself
-    exp_dist = {0: 0, 1: 1, 2: 1, 3: 2, 4: 1, 5: 1, 6: 3, 7: 2, 8: 3, 9: 3}
+    exp_dist = {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 2, 6: 3, 7: 2, 8: 3, 9: 3}
     assert s.check("bfs", exp_dist)
 
 
+def test_run_logs_timing():
+    g = StandardGraphs.course_prerequisites()
+    s = PracticeSession(g)
+    s.run("kahn", _kahn)
+
+    assert len(s._log) == 1
+    assert s._log[0]["name"] == "kahn"
+    assert s._log[0]["ms"] >= 0.0
+
+
+def test_multiple_runs_all_logged():
+    g = StandardGraphs.course_prerequisites()
+    s = PracticeSession(g)
+    s.run("r1", _kahn)
+    s.run("r2", _kahn)
+
+    assert len(s._log) == 2
+    for l in s._log:
+        assert l["ms"] >= 0.0

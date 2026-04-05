@@ -1,6 +1,6 @@
 import time
 from typing import Any, Callable
-from algotrainer.graph import Graph, GraphVerify
+from algotrainer.graph import Graph, GraphRepresentation, GraphVerify
 
 
 
@@ -51,7 +51,39 @@ class PracticeSession:
         return "\n".join(out)
 
     # TODO: go back and implement representation, then add show_repr() here
+    def show_repr(self, rep: GraphRepresentation) -> str:
+        """Print the graph in any representation."""
 
+        out = []
+        data = self.graph.as_repr(rep)
+        out.append(f"\n── {rep.name} ──")
+        if rep in (GraphRepresentation.ADJACENCY_LIST, GraphRepresentation.WEIGHTED_ADJ):
+            for k, v in data.items():
+                label = self.graph.nodes[k].label
+                out.append(f"  {k} ({label}): {v}")
+        elif rep == GraphRepresentation.ADJACENCY_MATRIX:
+            ids = sorted(self.graph.nodes)
+            labels = [self.graph.nodes[v].label for v in ids]
+            out.append("  " + "  ".join(f"{l:>8}" for l in labels))
+            for i, row in enumerate(data):
+                out.append(f"  {labels[i]:>8}  " + "  ".join(
+                    f"{'∞':>8}" if v == float("inf") else f"{v:>8.1f}"
+                    for v in row
+                ))
+        elif rep == GraphRepresentation.EDGE_LIST:
+            for u, v, w in data:
+                out.append(f"  ({u}, {v}, {w:.2g})")
+        elif rep == GraphRepresentation.CSR:
+            offsets, targets, weights = data
+            out.append(f"  offsets: {offsets}")
+            out.append(f"  targets: {targets}")
+            out.append(f"  weights: {[round(w,2) for w in weights]}")
+
+        return "\n".join(out)
+
+    def swap_repr(self, rep: GraphRepresentation) -> None:
+        self.graph.representation = rep 
+        print(f"Representation set to {rep}")
 
     # ======== Running algorithms ======== #
     def run(

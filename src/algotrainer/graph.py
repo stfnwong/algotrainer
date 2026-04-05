@@ -222,7 +222,82 @@ class Graph:
 
     # ==== TODO: representations
     # These are functions that transform one graph representation to another
+    def to_adjacency_list(self) -> dict[int, list[int]]:
+        return {v: self.neighbours(v) for v in self.nodes}
 
+    def to_weighted_adjacency_list(self) -> dict[int, list[tuple[int, float]]]:
+        return {v: self.weighted_neighbours(v) for v in self.nodes}
+
+    def to_adjacency_matrix(self) -> list[list[float]]:
+        """ 
+        Transform to dense matrix form. Unreachable nodes have the value inf, self
+        nodes have the value 0
+        """
+
+        ids = sorted(self.nodes.keys())
+        idx = {v: i for i, v in enumerate(ids)}
+        INF = float("inf")
+        n = len(ids)
+        mat = [[INF] * n for _ in range(n)]
+
+        # Fill diagonal
+        for i in range(n):
+            mat[i][i] = 0.0
+
+        for src, nbrs in self._adj.items():
+            for dst, w in nbrs:
+                mat[idx[src]][idx[dst]] = w
+
+        return mat
+
+    def to_edge_list(self) -> list[tuple[int, int, float]]:
+        return [(e.src, e.dst, e.weight) for e in self.edges()]
+
+    def to_csr(self) -> tuple[list[int], list[int], list[float]]:
+        """
+        Return the compressed sparse row representation of the graph.
+        
+        CSR: (offset, targets, weights)
+        Nodes are remapped to 0..n-1 in sorted order
+
+        neighbours of node i: targets[offsets[i] : offsets[i + 1]]
+        """
+
+        ids = sorted(self.nodes.keys())
+        idx = {v: i for i, v in enumerate(ids)}
+        n   = len(ids)
+
+        degree = [len(self._adj.get(ids[i], [])) for i in range(n)]
+        offsets = [0] * (n + 1)
+        for i in range(n):
+            offsets[i + 1] = offsets[i] + degree[i]
+
+        targets = [0] * offsets[n]
+        weights = [1.0] * offsets[n]
+        cursor  = offsets[:-1][:]
+
+        for i, v in enumerate(ids):
+            for nb, w in self._adj.get(v, []):
+                targets[cursor[i]] = idx[nb]
+                weights[cursor[i]] = w
+                cursor[i] += 1
+
+        return offsets, targets, weights
+
+    def as_repr(self, rep: GraphRepresentation | None = None) -> Any:
+        rep = rep or self.representation
+        if rep == GraphRepresentation.ADJACENCY_LIST:
+            return self.to_adjacency_list()
+        if rep == GraphRepresentation.WEIGHTED_ADJ:
+            return self.to_weighted_adjacency_list()
+        if rep == GraphRepresentation.ADJACENCY_MATRIX:
+            return self.to_adjacency_matrix()
+        if rep == GraphRepresentation.EDGE_LIST:
+            return self.to_edge_list()
+        if rep == GraphRepresentation.CSR:
+            return self.to_csr()
+
+        raise ValueError(f"Unknown representation [{rep}]")
 
 
 # Private helper functions for graphs 
@@ -408,6 +483,90 @@ class GraphFactory:
 
         return g
 
+    @staticmethod
+    def layered_dag(
+        layer_sizes: list[int],
+        edge_prob: float=0.50,
+        weighted: bool=False,
+        weight_range: tuple[float, float] = (1.0, 10.0),
+        seed: int | None = None
+    ) -> Graph:
+        """
+        DAG with explicit layers. Edges only cross from layer i to layer i+1.
+        Use for task scheduling, pipeline modelling, course pre-reqs, etc
+
+        layer_sizes = [1, 3, 3, 1] gives a diamond shaped DAG
+        """
+
+        _seed(seed)
+        g = Graph(directed=True, weighted=weighted, name=f"layered({layer_sizes})")
+
+        layers: list[list[int]] = []
+        nid = 0
+
+        # Nodes
+        for li, size in enumerate(layer_sizes):
+            layer = []
+            for _ in range(size):
+                g.add_node(nid, NodeData(label=f"L{li}-{nid}"))
+                layer.append(nid)
+                nid += 1
+
+            layers.append(layer)
+
+        # Edges 
+        for i in range(len(layers) - 1):
+            for u in layers[i]:
+                for v in layers[i + 1]:
+                    # Maybe add an edge 
+                    if random.random() < edge_prob:
+                        g.add_edge(u, v, _w(weighted, weight_range))
+
+        return g
+
+    @staticmethod
+    def bipartite(
+        n_left: int,
+        n_right: int,
+        edge_prob: float=0.40,
+        weighted: bool=False,
+        weight_range: tuple[float, float] = (1.0, 10.0),
+        seed: int | None = None
+    ) -> Graph:
+        """ 
+        Bipartite graph 
+
+        Left nodes  : ids 0, ..., n_left - 1   (labels L0, L1, ...)
+        Right nodes : ids n_left ... n_left + n_right - 1  (labels R0, R1, ...)
+        """
+
+        _seed(seed)
+        g = Graph(directed=False, weighted=weighted, name=f"bipartite({n_left},{n_left})")
+
+        # Nodes
+        for i in range(n_left):
+            g.add_node(i, NodeData(label=f"L{i}"))
+        for i in range(n_right):
+            nid = n_left + i
+            g.add_node(nid, NodeData(label=f"R{i}"))
+
+        # Edges
+        for u in range(n_left):
+            for v in range(n_left, n_left + n_right):
+                if random.random() < edge_prob:
+                    g.add_edge(u, v, _w(weighted, weight_range))
+
+        return g
+
+    @staticmethod
+    def with_node_data(
+        g: Graph,
+        factory: Callable[[int], NodeData],
+    ) -> Graph:
+        for nid in g.nodes:
+            g.nodes[nid] = factory(nid)
+
+        return g
 
 
 # ==== Graph utils 

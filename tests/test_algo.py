@@ -112,3 +112,26 @@ def test_topo_sources_come_first():
     for src in sources:
         for nb in g.neighbours(src):
             assert source_positions[src] < order.index(nb)
+
+
+
+# ===== Edge cases 
+def test_single_node_graph_properties():
+    g = Graph()
+    g.add_node(0)
+
+    assert g.n_nodes == 1
+    assert g.n_edges == 0
+    assert g.neighbours(0) == []
+    assert g.in_degrees() == {0: 0}
+
+    assert GraphVerify.is_dag(g)
+    assert GraphVerify.is_connected(g)
+
+
+def test_self_loop_in_degree():
+    g = Graph(directed=True)
+    g.add_node(0)
+    g.add_edge(0, 0)
+
+    assert g.in_degrees()[0] == 1
